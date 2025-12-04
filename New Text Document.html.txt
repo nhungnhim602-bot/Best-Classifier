@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Mini Game – Nice Classification Battle</title>
+
+<style>
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f7fa;
+    margin: 0;
+    padding: 40px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .container {
+    width: 700px;
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .scoreBoard {
+    font-size: 17px;
+    background: #eef3fb;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+  }
+
+  .teamSelect {
+    margin-bottom: 15px;
+    font-size: 18px;
+  }
+
+  #timer {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #d9534f;
+    font-weight: bold;
+  }
+
+  .question {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .answer button {
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+    background: #e9eef5;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .answer button:hover {
+    background: #d0d7e2;
+  }
+
+  .popup {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    background: #fff;
+    padding: 16px 22px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    font-size: 18px;
+    opacity: 0;
+    animation: fadein 0.4s forwards;
+  }
+
+  .correct { border-left: 6px solid #28a745; }
+  .wrong   { border-left: 6px solid #dc3545; }
+
+  @keyframes fadein {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Tổng kết */
+  #summary {
+    display: none;
+    margin-top: 30px;
+    text-align: center;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  table, th, td {
+    border: 1px solid #ddd;
+  }
+  th, td {
+    padding: 10px;
+    text-align: center;
+  }
+  th {
+    background: #e9eef5;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Mini Game – Phân loại Nice (Thi đấu 5 đội)</h2>
+
+  <div class="scoreBoard">
+    <b>Điểm các đội:</b><br>
+    <span id="scoreT1">Đội 1: 0</span> |
+    <span id="scoreT2">Đội 2: 0</span> |
+    <span id="scoreT3">Đội 3: 0</span> |
+    <span id="scoreT4">Đội 4: 0</span> |
+    <span id="scoreT5">Đội 5: 0</span>
+  </div>
+
+  <div class="teamSelect">
+    <label>Chọn đội trả lời: </label>
+    <select id="team">
+      <option value="1">Đội 1</option>
+      <option value="2">Đội 2</option>
+      <option value="3">Đội 3</option>
+      <option value="4">Đội 4</option>
+      <option value="5">Đội 5</option>
+    </select>
+  </div>
+
+  <div id="timer">⏳ 60</div>
+
+  <div id="quiz"></div>
+
+  <!-- Bảng tổng kết -->
+  <div id="summary">
+    <h2>🎉 Tổng Kết Thi Đấu</h2>
+    <table>
+      <tr><th>Đội</th><th>Số câu đúng</th></tr>
+      <tr><td>Đội 1</td><td id="s1">0</td></tr>
+      <tr><td>Đội 2</td><td id="s2">0</td></tr>
+      <tr><td>Đội 3</td><td id="s3">0</td></tr>
+      <tr><td>Đội 4</td><td id="s4">0</td></tr>
+      <tr><td>Đội 5</td><td id="s5">0</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+  let scores = [0,0,0,0,0];
+  let timer = 60;
+  let timerInterval;
+  let answered = 0;
+  const maxQuestions = 45;
+
+  // 45 câu hỏi (đã rút gọn ở đây cho sạch code phần demo)
+  const questions = [
+    { q: "Hợp kim titan dùng trong sản xuất?", a: "6", choices: ["6","7","17","40"] },
+    { q: "Ống dẫn khí bằng kim loại?", a: "6", choices: ["6","19","17","37"] },
+    { q: "Tủ chống cháy?", a: "9", choices: ["6","9","20","37"] },
+    { q: "Robot công nghiệp điều khiển tự động?", a: "7", choices: ["7","9","42","35"] },
+    { q: "Pin lithium?", a: "9", choices: ["7","9","11","12"] },
+    { q: "Camera giám sát AI?", a: "9", choices: ["9","42","45","38"] },
+    { q: "Hóa chất xử lý nước thải?", a: "1", choices: ["1","2","40","37"] },
+    { q: "Sơn cách nhiệt cho tàu biển?", a: "2", choices: ["2","1","6","12"] },
+    { q: "Tinh dầu dùng trong sản xuất mỹ phẩm?", a: "3", choices: ["3","5","29","35"] },
+    { q: "Máy lọc không khí?", a: "11", choices: ["7","9","11","37"] },
+    { q: "Hợp kim niken?", a: "6", choices: ["6","7","12","40"] },
+    { q: "Dầu động cơ?", a: "4", choices: ["4","12","1","7"] },
+    { q: "Vật liệu cách điện polymer?", a: "17", choices: ["17","19","6","1"] },
+    { q: "Bảng mạch điện tử?", a: "9", choices: ["9","7","42","40"] },
+    { q: "Dụng cụ nha khoa?", a: "10", choices: ["10","5","8","21"] },
+    { q: "Mũ bảo hiểm moto?", a: "9", choices: ["9","12","28","25"] },
+    { q: "Găng tay chống hóa chất?", a: "9", choices: ["9","10","20","25"] },
+    { q: "Bàn làm việc gỗ?", a: "20", choices: ["20","19","6","35"] },
+    { q: "Nước tăng lực?", a: "32", choices: ["32","30","29","33"] },
+    { q: "Thiết bị đọc QR?", a: "9", choices: ["9","35","42","36"] },
+    { q: "Phần mềm AI (downloadable)?", a: "9", choices: ["9","42","44","45"] },
+    { q: "Phần mềm SaaS?", a: "42", choices: ["42","9","44","45"] },
+    { q: "Telemedicine?", a: "44", choices: ["44","45","42","9"] },
+    { q: "Tư vấn pháp lý?", a: "45", choices: ["45","35","36","42"] },
+    { q: "Cloud storage?", a: "42", choices: ["42","9","38","45"] },
+    { q: "Lắp đặt hệ thống điện?", a: "37", choices: ["37","40","35","42"] },
+    { q: "Gia công sản xuất?", a: "40", choices: ["40","37","35","42"] },
+    { q: "Thiết kế nội thất?", a: "42", choices: ["42","37","20","35"] },
+    { q: "Máy in 3D?", a: "7", choices: ["7","9","40","42"] },
+    { q: "Kim loại quý?", a: "14", choices: ["14","6","35","20"] },
+    { q: "Túi da cao cấp?", a: "18", choices: ["18","25","14","35"] },
+    { q: "Bột protein?", a: "5", choices: ["5","29","30","32"] },
+    { q: "Thực phẩm chức năng vitamin?", a: "5", choices: ["5","29","32","30"] },
+    { q: "Quảng cáo online?", a: "35", choices: ["35","42","38","41"] },
+    { q: "Thanh toán điện tử?", a: "36", choices: ["36","42","35","38"] },
+    { q: "Vận tải hàng hóa?", a: "39", choices: ["39","37","35","36"] },
+    { q: "Khóa học online?", a: "41", choices: ["41","42","35","45"] },
+    { q: "Kính VR?", a: "9", choices: ["9","28","25","42"] },
+    { q: "Thiết bị viễn thông?", a: "9", choices: ["9","38","42","37"] },
+    { q: "Vật liệu cách âm foam?", a: "17", choices: ["17","19","20","6"] },
+    { q: "Xe nâng hàng?", a: "12", choices: ["12","7","39","35"] },
+    { q: "Hóa chất chống cháy?", a: "1", choices: ["1","2","17","40"] },
+    { q: "Kiểm thử phần mềm?", a: "42", choices: ["42","35","45","41"] },
+    { q: "Dịch vụ bảo vệ?", a: "45", choices: ["45","42","37","39"] }
+  ];
+
+  function startTimer() {
+    timer = 60;
+    document.getElementById("timer").innerText = "⏳ " + timer;
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timer--;
+      document.getElementById("timer").innerText = "⏳ " + timer;
+
+      if (timer <= 0) {
+        clearInterval(timerInterval);
+        nextQuestion();
+      }
+    }, 1000);
+  }
+
+  function showPopup(msg, type) {
+    let pop = document.createElement("div");
+    pop.className = "popup " + type;
+    pop.innerText = msg;
+    document.body.appendChild(pop);
+
+    setTimeout(() => { pop.style.opacity = 0; }, 1500);
+    setTimeout(() => { pop.remove(); }, 2000);
+  }
+
+  function render() {
+    if (answered >= maxQuestions) {
+      return endGame();
+    }
+
+    const q = questions[Math.floor(Math.random() * questions.length)];
+    window.current = q;
+
+    let html = `<div class='question'>${q.q}</div>`;
+    q.choices.forEach(c => {
+      html += `<div class='answer'><button onclick="check('${c}')">${c}</button></div>`;
+    });
+
+    document.getElementById("quiz").innerHTML = html;
+    startTimer();
+  }
+
+  function check(c) {
+    clearInterval(timerInterval);
+    const team = parseInt(document.getElementById("team").value);
+
+    if (c === current.a) {
+      scores[team - 1]++;
+      showPopup("🎉 Đúng rồi! +1 điểm cho Đội " + team, "correct");
+    } else {
+      showPopup("❌ Sai rồi!", "wrong");
+    }
+
+    updateScoreboard();
+    nextQuestion();
+  }
+
+  function updateScoreboard() {
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById("scoreT"+i).innerText = "Đội " + i + ": " + scores[i - 1];
+    }
+  }
+
+  function nextQuestion() {
+    answered++;
+    render();
+  }
+
+  function endGame() {
+    document.getElementById("quiz").innerHTML = "<h3>🎯 Đã hoàn thành 45 câu!</h3>";
+    document.getElementById("summary").style.display = "block";
+
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById("s"+i).innerText = scores[i - 1];
+    }
+  }
+
+  render();
+</script>
+
+</body>
+</html>
